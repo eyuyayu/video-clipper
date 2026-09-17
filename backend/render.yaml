@@ -1,0 +1,12 @@
+services:
+  - type: web
+    name: video-clipper-backend
+    runtime: docker
+    dockerfilePath: ./Dockerfile
+    dockerContext: .
+    plan: free
+    envVars:
+      - key: FRONTEND_ORIGIN
+        value: "https://YOUR-PROJECT.vercel.app"
+      - key: GROQ_API_KEY
+        sync: false

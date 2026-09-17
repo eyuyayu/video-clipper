@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<title>Video Clipper</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<style>
+  body { font-family: system-ui, sans-serif; max-width: 560px; margin: 40px auto; padding: 0 16px; background:#0f1115; color:#eee; }
+  h1 { font-size: 1.4rem; }
+  input, button { width: 100%; padding: 12px; margin-top: 10px; border-radius: 8px; border: 1px solid #333; font-size: 1rem; }
+  input { background:#1a1d23; color:#eee; }
+  button { background:#4f46e5; color:#fff; border:none; cursor:pointer; }
+  button:disabled { opacity:.5; cursor:not-allowed; }
+  #status { margin-top: 16px; color:#aaa; }
+  .clip { margin-top: 12px; }
+  video { width: 100%; border-radius: 8px; }
+</style>
+</head>
+<body>
+  <h1>🎬 Video Clipper</h1>
+  <p>Tempel link YouTube, biarkan sistem cari highlight & bikin klip vertikal otomatis.</p>
+  <input id="url" placeholder="https://youtube.com/watch?v=..." />
+  <button id="go">Buat Klip</button>
+  <div id="status"></div>
+  <div id="clips"></div>
+
+<script>
+  // Ganti dengan URL backend kamu setelah deploy ke Render/Fly/Railway
+  const API_BASE = "https://YOUR-BACKEND.onrender.com";
+
+  const btn = document.getElementById("go");
+  const statusEl = document.getElementById("status");
+  const clipsEl = document.getElementById("clips");
+
+  btn.onclick = async () => {
+    const url = document.getElementById("url").value.trim();
+    if (!url) return;
+    btn.disabled = true;
+    clipsEl.innerHTML = "";
+    statusEl.textContent = "Mengirim job...";
+
+    const res = await fetch(`${API_BASE}/jobs`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ url, max_clips: 3 }),
+    });
+    const { job_id } = await res.json();
+    poll(job_id);
+  };
+
+  async function poll(jobId) {
+    const res = await fetch(`${API_BASE}/jobs/${jobId}`);
+    const job = await res.json();
+    statusEl.textContent = "Status: " + job.status;
+
+    if (job.status === "done") {
+      btn.disabled = false;
+      job.clips.forEach(path => {
+        const div = document.createElement("div");
+        div.className = "clip";
+        div.innerHTML = `<video controls src="${API_BASE}${path}"></video>`;
+        clipsEl.appendChild(div);
+      });
+      return;
+    }
+    if (job.status === "error") {
+      btn.disabled = false;
+      statusEl.textContent = "Error: " + job.error;
+      return;
+    }
+    setTimeout(() => poll(jobId), 3000);
+  }
+</script>
+</body>
+</html>
